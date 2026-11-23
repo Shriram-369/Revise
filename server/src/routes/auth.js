@@ -7,7 +7,7 @@ import { asyncHandler, httpError } from '../middleware/error.js';
 
 const r = Router();
 const creds = z.object({ email: z.string().trim().toLowerCase().email().max(200), password: z.string().min(8).max(128) });
-const pub = u => ({ id: u.id, email: u.email, dailyGoal: u.dailyGoal });
+const pub = u => ({ id: u.id, email: u.email, dailyGoal: u.dailyGoal, why: u.why, targetTitle: u.targetTitle, targetDate: u.targetDate, targetSet: u.targetSet });
 
 r.post('/register', asyncHandler(async (req, res) => {
   const { email, password } = creds.parse(req.body);
@@ -33,8 +33,12 @@ r.get('/me', requireAuth, asyncHandler(async (req, res) => {
 }));
 
 r.patch('/me', requireAuth, asyncHandler(async (req, res) => {
-  const { dailyGoal } = z.object({ dailyGoal: z.number().int().min(1).max(100) }).parse(req.body);
-  res.json(pub(await User.findByIdAndUpdate(req.userId, { dailyGoal }, { new: true })));
+  const day = z.string().regex(/^(\d{4}-\d{2}-\d{2})?$/);
+  const body = z.object({
+    dailyGoal: z.number().int().min(1).max(100), why: z.string().trim().max(300),
+    targetTitle: z.string().trim().max(100), targetDate: day, targetSet: day
+  }).partial().parse(req.body);
+  res.json(pub(await User.findByIdAndUpdate(req.userId, body, { new: true })));
 }));
 
 export default r;

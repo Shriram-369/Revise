@@ -122,3 +122,15 @@ dialog::backdrop{background:rgba(8,10,30,.6)}
 .srow{display:flex;gap:10px;align-items:center;justify-content:space-between;margin:8px 0}
 .srow input{width:130px}
 .srow input[placeholder]{width:auto;flex:1}
+
+/* plan */
+.why{margin:0 0 14px;padding:14px 18px;border-left:5px solid var(--ac);background:var(--s);border-radius:0 14px 14px 0;font-size:17px;font-weight:600;box-shadow:var(--shadow)}
+.task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.task input[type=checkbox]{width:18px;height:18px}
+.task.done b,.task.done span{text-decoration:line-through;color:var(--mute)}
+.task .b{padding:1px 10px}
+.count{font-size:34px;font-weight:800;line-height:1.1;margin:14px 0 4px}
+.weeks{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 4px}
+.weeks i{width:12px;height:12px;border-radius:3px;background:var(--line)}
+.weeks i.gone{background:var(--ac);opacity:.45}
+.weeks i.now{background:var(--ac2);outline:2px solid var(--ac)}

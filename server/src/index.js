@@ -11,6 +11,7 @@ import env from './config.js';
 import authRoutes from './routes/auth.js';
 import topicRoutes from './routes/topics.js';
 import sessionRoutes from './routes/sessions.js';
+import planRoutes from './routes/plan.js';
 import { requireAuth } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
@@ -23,6 +24,7 @@ app.get('/healthz', (_req, res) => res.json({ ok: mongoose.connection.readyState
 app.use('/api/auth', rateLimit({ windowMs: 15 * 60 * 1000, limit: 100, standardHeaders: true, legacyHeaders: false }), authRoutes);
 app.use('/api/topics', requireAuth, topicRoutes);
 app.use('/api/sessions', requireAuth, sessionRoutes);
+app.use('/api/plan', requireAuth, planRoutes);
 app.use('/api', notFound);
 
 if (env.NODE_ENV === 'production') {

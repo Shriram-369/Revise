@@ -111,11 +111,11 @@ export default function App() {
           <Review items={reviewing} onDone={() => { setReviewing(null); refresh(); }} />
         ) : (
           <>
-            {tab === 'today' && <Today user={user} setUser={setUser} onReview={setReviewing} onPlan={() => go('plan')} {...shared} />}
+            {tab === 'today' && <Today user={user} setUser={setUser} onReview={setReviewing} onPlan={() => go('plan')} onFocus={() => go('focus')} {...shared} />}
             {tab === 'plan' && <Plan user={user} setUser={setUser} />}
             {tab === 'topics' && <Topics {...shared} />}
             {tab === 'focus' && <Focus timer={timer} tick={sessTick} />}
-            {tab === 'insights' && <Insights tick={tick} />}
+            {tab === 'insights' && <Insights tick={tick} setUser={setUser} />}
           </>
         )}
       </main>

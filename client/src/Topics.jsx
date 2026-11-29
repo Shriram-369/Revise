@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, useGet, today, conf } from './api.js';
 import TopicView from './TopicView.jsx';
 import { PlanStrip } from './Plan.jsx';
+import { Comeback } from './Activity.jsx';
 
 export const Card = ({ t, onOpen }) => {
   const late = t.nextReview < today();
@@ -18,7 +19,7 @@ export const Card = ({ t, onOpen }) => {
   );
 };
 
-export function Today({ user, setUser, tick, onChange, onEdit, onReview, onPlan }) {
+export function Today({ user, setUser, tick, onChange, onEdit, onReview, onPlan, onFocus }) {
   const [due] = useGet(`/topics?due=${today()}&limit=100`, tick);
   const [s] = useGet(`/topics/stats?today=${today()}`, tick);
   const [open, setOpen] = useState(null);
@@ -30,6 +31,7 @@ export function Today({ user, setUser, tick, onChange, onEdit, onReview, onPlan 
   };
   return (
     <>
+      <Comeback tick={tick} items={items} onReview={onReview} onFocus={onFocus} />
       <PlanStrip user={user} tick={tick} onPlan={onPlan} />
       <div className="goal">
         Daily goal <input className="num" type="number" min="1" max="100" defaultValue={user.dailyGoal} onBlur={setGoal} aria-label="Daily goal" />

@@ -1,9 +1,9 @@
 import { useGet, today } from './api.js';
+import Activity from './Activity.jsx';
 
-export default function Insights({ tick }) {
+export default function Insights({ tick, setUser }) {
   const [s, err] = useGet(`/topics/stats?today=${today()}`, tick);
   if (!s) return <p className="mute">{err || 'Loading...'}</p>;
-  const max = Math.max(1, ...s.heat.map(h => h.count));
   return (
     <>
       <div className="stats">
@@ -12,10 +12,8 @@ export default function Insights({ tick }) {
         <div><b>{s.total}</b>topics</div>
         <div><b>{s.weak}</b>weak topics</div>
       </div>
-      <h3>Last 12 weeks</h3>
-      <div className="heat" role="img" aria-label="Revision activity for the last 84 days">
-        {s.heat.map(h => <i key={h.date} title={`${h.date}: ${h.count} revised`} style={{ opacity: h.count ? 0.3 + (0.7 * h.count) / max : 0.1 }} />)}
-      </div>
+      <h3>Consistency</h3>
+      <Activity setUser={setUser} tick={tick} />
       <h3>Coming up</h3>
       <div className="upcoming">
         {s.upcoming.map(u => <div key={u.date} className="blk"><small className="mute">{u.date}</small><b>{u.count}</b></div>)}

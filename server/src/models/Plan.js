@@ -25,3 +25,7 @@ review.index({ user: 1, week: 1 }, { unique: true });
 export const Task = model('Task', task);
 export const Goal = model('Goal', goal);
 export const WeekReview = model('WeekReview', review);
+
+const rest = new Schema({ user, date: { type: String, required: true } });
+rest.index({ user: 1, date: 1 }, { unique: true });
+export const RestDay = model('RestDay', rest);

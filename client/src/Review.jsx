@@ -4,7 +4,7 @@ import { Body, Rate } from './TopicView.jsx';
 
 const KEYS = { 1: 'again', 2: 'hard', 3: 'good', 4: 'easy' };
 
-export default function Review({ items, onDone }) {
+export default function Review({ items, onDone, toast }) {
   const [i, setI] = useState(0);
   const [show, setShow] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -13,7 +13,7 @@ export default function Review({ items, onDone }) {
   const rate = useCallback(async rating => {
     setBusy(true);
     try { await api.post(`/topics/${t._id}/revise`, { rating, today: today() }); setShow(false); setI(x => x + 1); }
-    catch (e) { alert(e.message); }
+    catch (e) { (toast || alert)(e.message); }
     finally { setBusy(false); }
   }, [t]);
 

@@ -75,14 +75,14 @@ export const Rate = ({ onRate }) => (
   </div>
 );
 
-export default function TopicView({ t, onClose, onChange, onEdit }) {
+export default function TopicView({ t, onClose, onChange, onEdit, onDelete }) {
   const [imgs, setImgs] = useState(t.images || []);
   const [caption, setCaption] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
 
   const rate = async rating => { await api.post(`/topics/${t._id}/revise`, { rating, today: today() }); onChange(); onClose(); };
-  const del = async () => { if (confirm('Delete this topic and its images?')) { await api.del('/topics/' + t._id); onChange(); onClose(); } };
+  const del = () => { onDelete(t); onClose(); }; // the app shows an Undo toast before really deleting
 
   const send = async file => {
     if (!file || busy) return;

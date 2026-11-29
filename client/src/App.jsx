@@ -3,9 +3,11 @@ import { api, today } from './api.js';
 import Topics, { Today } from './Topics.jsx';
 import Insights from './Insights.jsx';
 import Review from './Review.jsx';
+import TopicForm from './TopicForm.jsx';
+import TopicView from './TopicView.jsx';
 import Focus, { useTimer, MiniClock } from './Focus.jsx';
 import Plan from './Plan.jsx';
-import TopicForm from './TopicForm.jsx';
+import Palette from './Palette.jsx';
 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
@@ -50,18 +52,41 @@ export default function App() {
   const [tab, setTab] = useState('today');
   const [editing, setEditing] = useState(null);
   const [reviewing, setReviewing] = useState(null);
+  const [openTopic, setOpenTopic] = useState(null);
+  const [palette, setPalette] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [toasts, setToasts] = useState([]);
+  const [hidden, setHidden] = useState([]);
   const [tick, setTick] = useState(0);
-  const [dark, setDark] = useState(() => localStorage.theme ? localStorage.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
   const refresh = () => setTick(t => t + 1);
   const [sessTick, setSessTick] = useState(0);
   const timer = useTimer(() => setSessTick(n => n + 1));
+  const [dark, setDark] = useState(() => localStorage.theme ? localStorage.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => { api.get('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
 
+  // Keyboard shortcuts: Ctrl/Cmd+K opens the palette, N adds a topic.
+  useEffect(() => {
+    if (!user) return;
+    const onKey = e => {
+      const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('dialog[open]');
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
+      else if (!typing && e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setEditing({}); }
+    };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [user]);
+
   if (user === undefined) return null;
   if (!user) return <Auth onAuth={setUser} />;
 
+  const toast = (msg, action, ms = 4000) => {
+    const id = Math.random().toString(36).slice(2);
+    setToasts(t => [...t, { id, msg, action }]);
+    setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), ms);
+  };
+  const go = k => { setReviewing(null); setTab(k); refresh(); };
   const logout = async () => { await api.post('/auth/logout'); setUser(null); };
   const backup = async () => {
     const data = await api.get('/topics/export');
@@ -69,15 +94,35 @@ export default function App() {
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
     a.download = `revise-backup-${today()}.json`;
     a.click();
+    toast('Backup downloaded');
   };
   const restore = async e => {
-    try { await api.post('/topics/import', { topics: JSON.parse(await e.target.files[0].text()) }); refresh(); }
-    catch (x) { alert('Restore failed: ' + x.message); }
+    try { await api.post('/topics/import', { topics: JSON.parse(await e.target.files[0].text()) }); refresh(); toast('Restore complete'); }
+    catch (x) { toast('Restore failed: ' + x.message); }
     e.target.value = '';
   };
+  // Hide the topic now, delete for real after 6 seconds unless the user taps Undo.
+  const deleteTopic = t => {
+    setHidden(h => [...h, t._id]);
+    const timerId = setTimeout(async () => {
+      try { await api.del('/topics/' + t._id); } catch { /* it stays if the delete fails */ }
+      setHidden(h => h.filter(x => x !== t._id));
+      refresh();
+    }, 6000);
+    toast(`Deleted "${t.title}"`, { label: 'Undo', run: () => { clearTimeout(timerId); setHidden(h => h.filter(x => x !== t._id)); } }, 6000);
+  };
 
-  const shared = { tick, onChange: refresh, onEdit: setEditing };
-  const go = k => { setReviewing(null); setTab(k); refresh(); };
+  const status = timer.t.status;
+  const commands = [
+    ...Object.keys(TITLES).map(k => ({ label: `Go to ${TITLES[k]}`, hint: 'Navigate', run: () => go(k) })),
+    { label: 'Add topic', hint: 'N', run: () => setEditing({}) },
+    { label: status === 'running' ? 'Pause focus timer' : status === 'paused' ? 'Resume focus timer' : 'Start focus timer', hint: 'Focus', run: status === 'running' ? timer.pause : status === 'paused' ? timer.resume : timer.start },
+    { label: dark ? 'Switch to light mode' : 'Switch to dark mode', hint: 'Theme', run: () => setDark(!dark) },
+    { label: 'Download backup', hint: 'Data', run: backup },
+    { label: 'Sign out', hint: 'Account', run: logout }
+  ];
+
+  const shared = { tick, onChange: refresh, onEdit: setEditing, onDelete: deleteTopic, hidden };
   const dateText = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
@@ -92,8 +137,10 @@ export default function App() {
           ))}
         </nav>
         <MiniClock timer={timer} onOpen={() => go('focus')} />
-        <div className="side-actions">
+        <button className="menu-btn" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Menu</button>
+        <div className={`side-actions ${menu ? 'open' : ''}`} onClick={() => setMenu(false)}>
           <button className="b" onClick={() => setEditing({})}>+ Add topic</button>
+          <button className="side-link" onClick={() => setPalette(true)}>Command palette <small>Ctrl+K</small></button>
           <button className="side-link" onClick={backup}>Backup</button>
           <label className="side-link">Restore<input type="file" accept=".json" hidden onChange={restore} /></label>
           <button className="side-link" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button>
@@ -108,7 +155,7 @@ export default function App() {
           <span className="mute">{dateText}</span>
         </div>
         {reviewing ? (
-          <Review items={reviewing} onDone={() => { setReviewing(null); refresh(); }} />
+          <Review items={reviewing} toast={toast} onDone={() => { setReviewing(null); refresh(); }} />
         ) : (
           <>
             {tab === 'today' && <Today user={user} setUser={setUser} onReview={setReviewing} onPlan={() => go('plan')} onFocus={() => go('focus')} {...shared} />}
@@ -120,7 +167,20 @@ export default function App() {
         )}
       </main>
 
-      {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); }} />}
+      <button className="fab" aria-label="Add topic" onClick={() => setEditing({})}>+</button>
+
+      {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); toast('Topic saved'); }} />}
+      {openTopic && <TopicView t={openTopic} onClose={() => setOpenTopic(null)} onChange={refresh} onEdit={t => { setOpenTopic(null); setEditing(t); }} onDelete={deleteTopic} />}
+      {palette && <Palette commands={commands} onOpenTopic={setOpenTopic} onClose={() => setPalette(false)} />}
+
+      <div className="toasts" role="status" aria-live="polite">
+        {toasts.map(t => (
+          <div className="toast" key={t.id}>
+            <span>{t.msg}</span>
+            {t.action && <button onClick={() => { t.action.run(); setToasts(x => x.filter(y => y.id !== t.id)); }}>{t.action.label}</button>}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

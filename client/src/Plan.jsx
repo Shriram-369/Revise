@@ -219,12 +219,12 @@ export default function Plan({ user, setUser }) {
 }
 
 // Compact version shown at the top of the Today page.
-export function PlanStrip({ user, tick, onPlan }) {
+export function PlanStrip({ user, tick, onPlan, onChange }) {
   const [n, setN] = useState(0);
   const dep = `${tick}-${n}`;
   const [a] = useGet(`/plan/tasks?date=${today()}`, dep);
   const [b] = useGet(`/plan/tasks?date=${addDays(today(), 1)}`, dep);
-  const toggle = async t => { try { await api.put(`/plan/tasks/${t._id}`, { done: !t.done }); setN(x => x + 1); } catch { /* ignore */ } };
+  const toggle = async t => { try { await api.put(`/plan/tasks/${t._id}`, { done: !t.done }); setN(x => x + 1); onChange?.(); } catch { /* ignore */ } };
   const evening = new Date().getHours() >= 20;
   return (
     <>

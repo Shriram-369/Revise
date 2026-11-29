@@ -1,7 +1,7 @@
-:root{--bg:#f3fbf6;--s:#fff;--ink:#0f2a1d;--mute:#58705f;--line:#d5eadc;--ac:#22c55e;--ac2:#14b8a6;--on:#052e16;--acText:#047857;--pop:#ff6b4a;--sun:#f59e0b;--weak:#ef4444;--medium:#f59e0b;--strong:#16a34a;--glass:rgba(243,251,246,.86);--shadow:0 1px 2px rgba(15,60,35,.06),0 8px 24px rgba(15,60,35,.08);--r:18px}
-[data-theme=dark]{--bg:#0a1a14;--s:#12271e;--ink:#e8f7ee;--mute:#8fb3a0;--line:#21402f;--ac:#4ade80;--ac2:#2dd4bf;--on:#052e16;--acText:#4ade80;--pop:#ff8a6b;--sun:#fbbf24;--weak:#fb7185;--medium:#fbbf24;--strong:#4ade80;--glass:rgba(10,26,20,.86);--shadow:0 1px 2px rgba(0,0,0,.4),0 8px 24px rgba(0,0,0,.35)}
+:root{--bg:#fff6ee;--s:#fff;--ink:#2b1a10;--mute:#7a6154;--line:#f4dfcf;--ac:#f97316;--ac2:#f59e0b;--on:#2b1a10;--acText:#c2410c;--pop:#e11d48;--sun:#facc15;--weak:#dc2626;--medium:#d97706;--strong:#16a34a;--glass:rgba(255,246,238,.88);--shadow:0 1px 2px rgba(120,60,10,.07),0 8px 24px rgba(120,60,10,.09);--r:18px}
+[data-theme=dark]{--bg:#1a110b;--s:#26180f;--ink:#fbeee3;--mute:#c4a690;--line:#3d2a1c;--ac:#fb923c;--ac2:#fbbf24;--on:#2b1a10;--acText:#fdba74;--pop:#fb7185;--sun:#fde047;--weak:#fb7185;--medium:#fbbf24;--strong:#4ade80;--glass:rgba(26,17,11,.88);--shadow:0 1px 2px rgba(0,0,0,.45),0 8px 24px rgba(0,0,0,.4)}
 *{box-sizing:border-box}
-body{margin:0;font:15px/1.55 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:radial-gradient(900px 420px at 90% -10%,rgba(34,197,94,.16),transparent 60%),radial-gradient(700px 380px at 0% 0%,rgba(251,191,36,.15),transparent 60%),var(--bg);background-attachment:fixed}
+body{margin:0;font:15px/1.55 'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;color:var(--ink);background:radial-gradient(900px 420px at 90% -10%,rgba(249,115,22,.16),transparent 60%),radial-gradient(700px 380px at 0% 0%,rgba(250,204,21,.16),transparent 60%),var(--bg);background-attachment:fixed}
 h1{margin:0;font-size:26px;font-weight:800;letter-spacing:-.6px}
 h2{margin:0}h3,h4{margin:22px 0 8px}h3{font-size:17px}
 .mute{color:var(--mute)}.over{color:var(--weak)}
@@ -91,13 +91,13 @@ dialog::backdrop{background:rgba(3,12,18,.62);backdrop-filter:blur(2px)}
 .cap{margin-top:4px;padding:5px 8px;font-size:12px}
 
 /* focus timer */
-.timer{background:linear-gradient(135deg,#15803d,#0d9488);color:#fff;border-radius:26px;padding:30px 22px;text-align:center;box-shadow:var(--shadow)}
-.timer.short,.timer.long{background:linear-gradient(135deg,#e8590c,#d6336c)}
+.timer{background:linear-gradient(135deg,#c2410c,#be123c);color:#fff;border-radius:26px;padding:30px 22px;text-align:center;box-shadow:var(--shadow)}
+.timer.short,.timer.long{background:linear-gradient(135deg,#15803d,#0d9488)}
 .timer .clock{font-size:clamp(56px,14vw,96px);font-weight:800;letter-spacing:-2px;line-height:1.1;font-variant-numeric:tabular-nums}
 .timer .bar{background:rgba(255,255,255,.25);height:10px;max-width:420px;margin:12px auto 18px}
 .timer .bar i{background:#fff}
 .timer .acts{justify-content:center}
-.timer .b{background:#fff;color:#0f2a1d;border-color:#fff}
+.timer .b{background:#fff;color:#2b1a10;border-color:#fff}
 .timer .b.g{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
 .set{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
 .bars{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:14px;padding:14px 14px 6px;background:var(--s);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
@@ -139,8 +139,8 @@ dialog::backdrop{background:rgba(3,12,18,.62);backdrop-filter:blur(2px)}
 .goals{justify-content:center;margin-top:12px}
 .goals label{margin:0;font-size:13px}
 .toasts{position:fixed;left:50%;transform:translateX(-50%);bottom:24px;display:flex;flex-direction:column;gap:8px;z-index:50;width:min(420px,92vw);pointer-events:none}
-.toast{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#0d1f17;color:#fff;border:1px solid #21402f;padding:11px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto;animation:pop .2s ease-out}
-.toast button{background:none;border:0;color:#86efac;font:inherit;font-weight:700;cursor:pointer}
+.toast{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#2b1a10;color:#fff;border:1px solid #4a3322;padding:11px 16px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.4);pointer-events:auto;animation:pop .2s ease-out}
+.toast button{background:none;border:0;color:#fdba74;font:inherit;font-weight:700;cursor:pointer}
 @keyframes pop{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 
 /* phones: floating bottom tab bar and add button */

@@ -38,8 +38,8 @@ export default function Rings({ user, setUser, tick }) {
     <div className="blk">
       <div className="rings">
         <Ring label="Revisions" pct={done / user.dailyGoal} value={`${done} of ${user.dailyGoal}`} color="var(--ac)" />
-        <Ring label="Tasks" pct={tTotal ? tDone / tTotal : 0} value={tTotal ? `${tDone} of ${tTotal}` : 'none planned'} color="var(--strong)" />
-        <Ring label="Focus" pct={sec / (focusGoal * 60)} value={`${hm(sec)} of ${focusGoal}m`} color="var(--ac2)" />
+        <Ring label="Tasks" pct={tTotal ? tDone / tTotal : 0} value={tTotal ? `${tDone} of ${tTotal}` : 'none planned'} color="var(--pop)" />
+        <Ring label="Focus" pct={sec / (focusGoal * 60)} value={`${hm(sec)} of ${focusGoal}m`} color="var(--sun)" />
       </div>
       <div className="acts goals">
         <label>Revision goal <input className="num" type="number" min="1" max="100" defaultValue={user.dailyGoal} onBlur={setGoal} /></label>

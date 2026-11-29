@@ -2,6 +2,7 @@ import { Router } from 'express';
 import mongoose from 'mongoose';
 import { z } from 'zod';
 import StudySession from '../models/StudySession.js';
+import { TimeCategory, TimeEntry } from '../models/Time.js';
 import { asyncHandler, httpError } from '../middleware/error.js';
 import { addDays } from '../utils/scheduler.js';
 
@@ -23,6 +24,14 @@ r.get('/summary', asyncHandler(async (req, res) => {
     { $group: { _id: '$date', seconds: { $sum: '$seconds' } } }
   ]);
   const by = Object.fromEntries(rows.map(x => [x._id, x.seconds]));
+  const studyCats = await TimeCategory.find({ user: req.userId, countsAsStudy: true, isStudy: { $ne: true } }).select('_id').lean();
+  if (studyCats.length) {
+    const extra = await TimeEntry.aggregate([
+      { $match: { user: new mongoose.Types.ObjectId(req.userId), category: { $in: studyCats.map(c => c._id) } } },
+      { $group: { _id: '$date', minutes: { $sum: '$minutes' } } }
+    ]);
+    for (const x of extra) by[x._id] = (by[x._id] || 0) + x.minutes * 60;
+  }
   const days = Array.from({ length: 14 }, (_, i) => { const d = addDays(today, i - 13); return { date: d, seconds: by[d] || 0 }; });
   const kindRows = await StudySession.aggregate([
     { $match: { user: new mongoose.Types.ObjectId(req.userId), date: { $gte: addDays(today, -6), $lte: today } } },
@@ -32,7 +41,7 @@ r.get('/summary', asyncHandler(async (req, res) => {
     kinds: Object.fromEntries(kindRows.map(x => [x._id, x.seconds])),
     today: by[today] || 0,
     week: days.slice(-7).reduce((n, d) => n + d.seconds, 0),
-    total: rows.reduce((n, x) => n + x.seconds, 0),
+    total: Object.values(by).reduce((n, s) => n + s, 0),
     days
   });
 }));

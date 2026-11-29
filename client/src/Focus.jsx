@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api, useGet, today } from './api.js';
-import { MusicPanel } from './Music.jsx';
+import TimeLog from './TimeLog.jsx';
 
 const CFG_KEY = 'revise.timer.cfg', RUN_KEY = 'revise.timer.run';
 const DEFAULTS = { focus: 25, short: 5, long: 15, rounds: 4, auto: false };
@@ -104,24 +104,46 @@ export function MiniClock({ timer, onOpen }) {
   );
 }
 
-export default function Focus({ timer, tick, music }) {
-  const { cfg, setCfg, t, remaining, total, start, pause, resume, stop, skip, reset, err, what, setWhat } = timer;
-  const [n, setN] = useState(0);
-  const [add, setAdd] = useState('');
-  const [msg, setMsg] = useState('');
-  const [day, setDay] = useState(today());
-  const [akind, setAkind] = useState(KINDS[0]);
-  const [anote, setAnote] = useState('');
-  const dep = `${tick}-${n}`;
-  const [sum] = useGet(`/sessions/summary?today=${today()}`, dep);
-  const [list] = useGet(`/sessions?date=${day}`, dep);
-  const idle = t.status === 'idle', running = t.status === 'running', paused = t.status === 'paused';
-  const pct = total ? Math.min(100, (1 - remaining / total) * 100) : 0;
+export function StudyStats({ tick }) {
+  const [sum] = useGet(`/sessions/summary?today=${today()}`, tick);
   const maxSec = Math.max(1, ...(sum ? sum.days.map(d => d.seconds) : [0]));
   const maxKind = Math.max(1, ...Object.values(sum?.kinds || {}));
+  return (
+    <>
+      <div className="stats">
+        <div><b>{hm(sum?.today || 0)}</b>today</div>
+        <div><b>{hm(sum?.week || 0)}</b>last 7 days</div>
+        <div><b>{hm(sum?.total || 0)}</b>all time</div>
+      </div>
+      {sum && (
+        <div className="bars" role="img" aria-label="Study time for the last 14 days">
+          {sum.days.map(d => (
+            <div key={d.date} title={`${d.date}: ${hm(d.seconds)}`}>
+              <i style={{ height: Math.max(2, (d.seconds / maxSec) * 100) + '%' }} /><small>{d.date.slice(8)}</small>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mute">Study time is your timer sessions, study time you add by hand, and any category you marked as counting as study. Breaks never count.</p>
+      {sum?.kinds && Object.keys(sum.kinds).length > 0 && (
+        <>
+          <h4>By type, last 7 days</h4>
+          <div className="blk">
+            {Object.entries(sum.kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+              <div key={k}><div className="top"><span>{k}</span><small className="mute">{hm(v)}</small></div><div className="bar"><i style={{ width: (v / maxKind) * 100 + '%' }} /></div></div>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  );
+}
+
+export default function Focus({ timer, tick }) {
+  const { cfg, setCfg, t, remaining, total, start, pause, resume, stop, skip, reset, err, what, setWhat } = timer;
+  const idle = t.status === 'idle', running = t.status === 'running', paused = t.status === 'paused';
+  const pct = total ? Math.min(100, (1 - remaining / total) * 100) : 0;
   const commit = (k, v, min, max) => setCfg({ ...cfg, [k]: Math.min(max, Math.max(min, Math.round(+v) || min)) });
-  const act = async fn => { setMsg(''); try { await fn(); setN(x => x + 1); } catch (x) { setMsg(x.message); } };
-  const minutes = v => Math.round(+v);
   const onReset = () => {
     const mins = Math.floor((total - remaining) / 60000);
     if (t.phase === 'focus' && mins >= 1 && !confirm(`Reset this round? The ${mins} min studied so far will not be saved. Use "Stop and save" to keep it.`)) return;
@@ -153,11 +175,8 @@ export default function Focus({ timer, tick, music }) {
       </div>
       {err && <p className="over" role="alert">{err}</p>}
 
-      <h3>Focus music</h3>
-      <MusicPanel music={music} />
-
-      <h3>Timer settings</h3>
-      <div className="blk">
+      <details className="fold">
+        <summary>Timer settings</summary>
         <div className="acts">
           {PRESETS.map(([name, p]) => <button key={name} className="b g" disabled={!idle} onClick={() => setCfg({ ...cfg, ...p })}>{name}</button>)}
         </div>
@@ -168,65 +187,15 @@ export default function Focus({ timer, tick, music }) {
             </label>
           ))}
         </div>
-        <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-          <input type="checkbox" style={{ width: 'auto' }} checked={cfg.auto} onChange={e => setCfg({ ...cfg, auto: e.target.checked })} />
+        <label className="checkline">
+          <input type="checkbox" checked={cfg.auto} onChange={e => setCfg({ ...cfg, auto: e.target.checked })} />
           Start the next phase automatically
         </label>
         {!idle && <small className="mute">Stop the timer to change the lengths.</small>}
-      </div>
+      </details>
 
-      <h3>Study time</h3>
-      <div className="stats">
-        <div><b>{hm(sum?.today || 0)}</b>today</div>
-        <div><b>{hm(sum?.week || 0)}</b>last 7 days</div>
-        <div><b>{hm(sum?.total || 0)}</b>all time</div>
-      </div>
-      {sum && (
-        <div className="bars" role="img" aria-label="Study time for the last 14 days">
-          {sum.days.map(d => (
-            <div key={d.date} title={`${d.date}: ${hm(d.seconds)}`}>
-              <i style={{ height: Math.max(2, (d.seconds / maxSec) * 100) + '%' }} /><small>{d.date.slice(8)}</small>
-            </div>
-          ))}
-        </div>
-      )}
-      <p className="mute">Only focus time counts. Stopping early saves what you completed, and anything under 1 minute is ignored.</p>
-      {sum?.kinds && Object.keys(sum.kinds).length > 0 && (
-        <>
-          <h3>Where your time went, last 7 days</h3>
-          <div className="blk">
-            {Object.entries(sum.kinds).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-              <div key={k}><div className="top"><span>{k}</span><small className="mute">{hm(v)}</small></div><div className="bar"><i style={{ width: (v / maxKind) * 100 + '%' }} /></div></div>
-            ))}
-          </div>
-        </>
-      )}
-
-      <h3>Sessions on {day === today() ? 'today' : day}</h3>
-      {list?.map(s => (
-        <div className="blk srow" key={s._id}>
-          <span>{new Date(s.startedAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })} <small className="mute">{s.kind && s.kind !== 'Other' ? s.kind : s.source}{s.note ? `: ${s.note}` : ''}</small></span>
-          <span>
-            <input type="number" min="1" max="720" key={s.seconds} defaultValue={Math.round(s.seconds / 60)} aria-label="Minutes"
-              onBlur={e => { const m = minutes(e.target.value); if (m >= 1 && m <= 720 && m * 60 !== s.seconds) act(() => api.put(`/sessions/${s._id}`, { seconds: m * 60 })); }} /> min
-          </span>
-          <button className="b g" onClick={() => confirm('Delete this session?') && act(() => api.del(`/sessions/${s._id}`))}>Delete</button>
-        </div>
-      ))}
-      {list && !list.length && <p className="mute">No sessions yet today. Press Start and your first one will appear here.</p>}
-      <h3>Add time without the timer</h3>
-      <div className="blk">
-        <div className="two">
-          <label>What did you do?<select value={akind} onChange={e => setAkind(e.target.value)}>{KINDS.map(k => <option key={k}>{k}</option>)}</select></label>
-          <label>Date<input type="date" max={today()} value={day} onChange={e => e.target.value && setDay(e.target.value)} /></label>
-        </div>
-        <input maxLength={200} placeholder="What did you study, read or write? (optional)" value={anote} onChange={e => setAnote(e.target.value)} aria-label="Note" />
-        <div className="srow">
-          <input type="number" min="1" max="720" placeholder="Minutes" value={add} onChange={e => setAdd(e.target.value)} aria-label="Minutes to add" />
-          <button className="b" onClick={() => { const m = minutes(add); if (m >= 1 && m <= 720) act(async () => { await api.post('/sessions', { date: day, seconds: m * 60, source: 'manual', kind: akind, note: anote }); setAdd(''); setAnote(''); }); else setMsg('Enter 1 to 720 minutes'); }}>Add time</button>
-        </div>
-      </div>
-      {msg && <p className="over" role="alert">{msg}</p>}
+      <h3>Daily time log</h3>
+      <TimeLog tick={tick} />
     </>
   );
 }

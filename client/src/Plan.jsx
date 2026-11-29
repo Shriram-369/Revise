@@ -210,10 +210,8 @@ export default function Plan({ user, setUser }) {
       <GoalList level="month" period={today().slice(0, 7)} label={`This month, ${monthName}`} hint="e.g. Finish trees and graphs" />
       <GoalList level="week" period={mondayOf(today())} label="This week" hint="e.g. Solve 15 medium problems" />
       <div className="blk"><Progress label="Today's tasks" done={(a || []).filter(t => t.done).length} total={(a || []).length} /></div>
-      <h3>Decision deadline</h3>
-      <Target user={user} setUser={setUser} />
-      <h3>Weekly review</h3>
-      <WeeklyReview />
+      <details className="fold"><summary>Decision deadline</summary><Target user={user} setUser={setUser} /></details>
+      <details className="fold"><summary>Weekly review</summary><WeeklyReview /></details>
     </>
   );
 }
@@ -228,9 +226,9 @@ export function PlanStrip({ user, tick, onPlan, onChange }) {
   const evening = new Date().getHours() >= 20;
   return (
     <>
-      {user.why && <blockquote className="why">{user.why}</blockquote>}
       <div className="blk">
         <div className="top"><b>Today's top tasks</b><button className="b g" onClick={onPlan}>Open plan</button></div>
+        {user.why && <small className="mute">{user.why}</small>}
         {a?.map(t => (
           <div className={`task ${t.done ? 'done' : ''}`} key={t._id}>
             <input type="checkbox" checked={t.done} aria-label="Done" onChange={() => toggle(t)} />

@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { api, today } from './api.js';
 import { Modal, thumb } from './TopicView.jsx';
+import { NotesEditor } from './Markdown.jsx';
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const OK_TYPE = /^image\/(png|jpe?g|webp|gif)$/;
@@ -97,7 +98,10 @@ export default function TopicForm({ topic, onClose, onSaved }) {
           <label>First studied<input type="date" required {...field('firstStudied')} /></label>
         </div>
         <label>Link (video, article, problem)<input type="url" placeholder="https://" {...field('link')} /></label>
-        <label>Notes<textarea className="prose" rows={5} {...field('notes')} /></label>
+        <div style={{ margin: '8px 0' }}>
+          <span className="mute" style={{ fontSize: 13 }}>Notes (Markdown supported)</span>
+          <NotesEditor value={d.notes} onChange={v => set('notes', v)} />
+        </div>
 
         <h4>Code snippets</h4>
         {d.code.map((c, i) => (

@@ -13,20 +13,18 @@ import topicRoutes from './routes/topics.js';
 import sessionRoutes from './routes/sessions.js';
 import planRoutes from './routes/plan.js';
 import activityRoutes from './routes/activity.js';
-import habitRoutes from './routes/habits.js';
+import timeRoutes from './routes/time.js';
 import { requireAuth } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 const app = express();
 app.set('trust proxy', 1);
-// Allow Cloudinary images, local audio files (blob:) and the YouTube player; everything else stays locked down.
+// Allow Cloudinary images; everything else stays locked down.
 app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       ...helmet.contentSecurityPolicy.getDefaultDirectives(),
-      'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
-      'media-src': ["'self'", 'blob:'],
-      'frame-src': ["'self'", 'https://www.youtube-nocookie.com']
+      'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com']
     }
   }
 }));
@@ -39,7 +37,7 @@ app.use('/api/topics', requireAuth, topicRoutes);
 app.use('/api/sessions', requireAuth, sessionRoutes);
 app.use('/api/plan', requireAuth, planRoutes);
 app.use('/api/activity', requireAuth, activityRoutes);
-app.use('/api/habits', requireAuth, habitRoutes);
+app.use('/api/time', requireAuth, timeRoutes);
 app.use('/api', notFound);
 
 if (env.NODE_ENV === 'production') {

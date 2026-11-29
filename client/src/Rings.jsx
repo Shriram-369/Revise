@@ -41,11 +41,13 @@ export default function Rings({ user, setUser, tick }) {
         <Ring label="Tasks" pct={tTotal ? tDone / tTotal : 0} value={tTotal ? `${tDone} of ${tTotal}` : 'none planned'} color="var(--pop)" />
         <Ring label="Focus" pct={sec / (focusGoal * 60)} value={`${hm(sec)} of ${focusGoal}m`} color="var(--sun)" />
       </div>
+      <details className="fold"><summary>Goals</summary>
       <div className="acts goals">
         <label>Revision goal <input className="num" type="number" min="1" max="100" defaultValue={user.dailyGoal} onBlur={setGoal} /></label>
         <label>Focus goal (min) <input className="num" type="number" min="10" max="720" defaultValue={focusGoal} onBlur={setFocus} /></label>
         {s?.streak > 0 && <span className="mute">{s.streak} day revision streak</span>}
       </div>
+      </details>
     </div>
   );
 }

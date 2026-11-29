@@ -4,6 +4,7 @@ import User from '../models/User.js';
 import Topic from '../models/Topic.js';
 import StudySession from '../models/StudySession.js';
 import { RestDay, Task } from '../models/Plan.js';
+import { TimeCategory, TimeEntry } from '../models/Time.js';
 import { asyncHandler } from '../middleware/error.js';
 import { addDays } from '../utils/scheduler.js';
 
@@ -22,7 +23,9 @@ r.get('/', asyncHandler(async (req, res) => {
     Task.distinct('date', { user: req.userId, done: true }),
     RestDay.find({ user: req.userId }).select('date').lean()
   ]);
-  const all = new Set([...sessionDays, ...taskDays]);
+  const studyCats = await TimeCategory.find({ user: req.userId, countsAsStudy: true, isStudy: { $ne: true } }).select('_id').lean();
+  const extraDays = studyCats.length ? await TimeEntry.distinct('date', { user: req.userId, category: { $in: studyCats.map(c => c._id) } }) : [];
+  const all = new Set([...sessionDays, ...taskDays, ...extraDays]);
   for (const t of topics) for (const h of t.history) all.add(h.date);
   const act = new Set([...all].filter(d => d <= today));
   const restDates = new Set(rests.map(x => x.date));

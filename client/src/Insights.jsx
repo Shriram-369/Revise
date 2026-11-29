@@ -1,5 +1,7 @@
 import { useGet, today } from './api.js';
 import Activity from './Activity.jsx';
+import { StudyStats } from './Focus.jsx';
+import { TimeSummary } from './TimeLog.jsx';
 
 export default function Insights({ tick, setUser }) {
   const [s, err] = useGet(`/topics/stats?today=${today()}`, tick);
@@ -12,6 +14,10 @@ export default function Insights({ tick, setUser }) {
         <div><b>{s.total}</b>topics</div>
         <div><b>{s.weak}</b>weak topics</div>
       </div>
+      <h3>Study time</h3>
+      <StudyStats tick={tick} />
+      <h3>Where your 24 hours go</h3>
+      <TimeSummary tick={tick} />
       <h3>Consistency</h3>
       <Activity setUser={setUser} tick={tick} />
       <h3>Coming up</h3>

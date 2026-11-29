@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import hljs from 'highlight.js/lib/common';
 import { api, today, conf } from './api.js';
+import Md from './Markdown.jsx';
 
 export function Modal({ onClose, children }) {
   const ref = useRef();
@@ -54,7 +55,7 @@ export function Body({ t, onRemoveImage }) {
   return (
     <>
       {t.link && <p><a href={t.link} target="_blank" rel="noopener noreferrer">{t.link}</a></p>}
-      {t.notes && <p className="notes">{t.notes}</p>}
+      {t.notes && <Md text={t.notes} />}
       <Gallery images={t.images} onRemove={onRemoveImage} />
       {t.code.map((c, i) => <Code key={i} c={c} />)}
       {t.cards.length > 0 && (

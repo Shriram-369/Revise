@@ -7,6 +7,8 @@ import TopicForm from './TopicForm.jsx';
 import TopicView from './TopicView.jsx';
 import Focus, { useTimer, MiniClock } from './Focus.jsx';
 import Plan from './Plan.jsx';
+import Habits from './Habits.jsx';
+import { useMusic, YouTubeMini } from './Music.jsx';
 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
@@ -39,9 +41,10 @@ const ICONS = {
   topics: 'M4 6h16M4 12h16M4 18h10',
   insights: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
   focus: 'M12 7v5l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z',
-  plan: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'
+  plan: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+  habits: 'M12 21s-7-4.4-9.3-9C1.2 8.6 3 5 6.5 5c2 0 3.5 1.2 5.5 3 2-1.8 3.5-3 5.5-3C21 5 22.8 8.6 21.3 12 19 16.6 12 21 12 21z'
 };
-const TITLES = { today: 'Today', plan: 'Plan', topics: 'All topics', focus: 'Focus', insights: 'Insights' };
+const TITLES = { today: 'Today', plan: 'Plan', topics: 'All topics', focus: 'Focus', habits: 'Habits', insights: 'Insights' };
 const Icon = ({ d }) => (
   <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
 );
@@ -59,6 +62,7 @@ export default function App() {
   const refresh = () => setTick(t => t + 1);
   const [sessTick, setSessTick] = useState(0);
   const timer = useTimer(() => setSessTick(n => n + 1));
+  const music = useMusic(timer.t.status, timer.t.phase);
   const [dark, setDark] = useState(() => localStorage.theme ? localStorage.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.theme = dark ? 'dark' : 'light'; }, [dark]);
@@ -153,7 +157,8 @@ export default function App() {
             {tab === 'today' && <Today user={user} setUser={setUser} onReview={setReviewing} onPlan={() => go('plan')} onFocus={() => go('focus')} {...shared} />}
             {tab === 'plan' && <Plan user={user} setUser={setUser} />}
             {tab === 'topics' && <Topics {...shared} />}
-            {tab === 'focus' && <Focus timer={timer} tick={sessTick} />}
+            {tab === 'focus' && <Focus timer={timer} tick={sessTick} music={music} />}
+            {tab === 'habits' && <Habits />}
             {tab === 'insights' && <Insights tick={tick} setUser={setUser} />}
           </>
         )}
@@ -163,6 +168,8 @@ export default function App() {
 
       {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); toast('Topic saved'); }} />}
       {openTopic && <TopicView t={openTopic} onClose={() => setOpenTopic(null)} onChange={refresh} onEdit={t => { setOpenTopic(null); setEditing(t); }} onDelete={deleteTopic} />}
+
+      <YouTubeMini music={music} />
 
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map(t => (

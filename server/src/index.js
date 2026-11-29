@@ -13,12 +13,24 @@ import topicRoutes from './routes/topics.js';
 import sessionRoutes from './routes/sessions.js';
 import planRoutes from './routes/plan.js';
 import activityRoutes from './routes/activity.js';
+import habitRoutes from './routes/habits.js';
 import { requireAuth } from './middleware/auth.js';
 import { notFound, errorHandler } from './middleware/error.js';
 
 const app = express();
 app.set('trust proxy', 1);
-app.use(helmet(), compression(), express.json({ limit: '2mb' }), cookieParser());
+// Allow Cloudinary images, local audio files (blob:) and the YouTube player; everything else stays locked down.
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+      'img-src': ["'self'", 'data:', 'blob:', 'https://res.cloudinary.com'],
+      'media-src': ["'self'", 'blob:'],
+      'frame-src': ["'self'", 'https://www.youtube-nocookie.com']
+    }
+  }
+}));
+app.use(compression(), express.json({ limit: '2mb' }), cookieParser());
 if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
 
 app.get('/healthz', (_req, res) => res.json({ ok: mongoose.connection.readyState === 1 }));
@@ -27,6 +39,7 @@ app.use('/api/topics', requireAuth, topicRoutes);
 app.use('/api/sessions', requireAuth, sessionRoutes);
 app.use('/api/plan', requireAuth, planRoutes);
 app.use('/api/activity', requireAuth, activityRoutes);
+app.use('/api/habits', requireAuth, habitRoutes);
 app.use('/api', notFound);
 
 if (env.NODE_ENV === 'production') {

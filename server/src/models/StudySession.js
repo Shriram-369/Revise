@@ -5,6 +5,8 @@ const session = new Schema({
   date: { type: String, required: true }, // YYYY-MM-DD, the day the session started (client's local date)
   startedAt: { type: Date, default: Date.now },
   seconds: { type: Number, required: true, min: 60, max: 43200 }, // 1 minute to 12 hours
+  kind: { type: String, default: 'Other' },
+  note: { type: String, default: '' },
   source: { type: String, enum: ['pomodoro', 'manual'], default: 'manual' }
 }, { timestamps: true });
 

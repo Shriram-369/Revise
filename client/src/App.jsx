@@ -7,7 +7,6 @@ import TopicForm from './TopicForm.jsx';
 import TopicView from './TopicView.jsx';
 import Focus, { useTimer, MiniClock } from './Focus.jsx';
 import Plan from './Plan.jsx';
-import Palette from './Palette.jsx';
 
 function Auth({ onAuth }) {
   const [mode, setMode] = useState('login');
@@ -53,7 +52,6 @@ export default function App() {
   const [editing, setEditing] = useState(null);
   const [reviewing, setReviewing] = useState(null);
   const [openTopic, setOpenTopic] = useState(null);
-  const [palette, setPalette] = useState(false);
   const [menu, setMenu] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [hidden, setHidden] = useState([]);
@@ -66,13 +64,12 @@ export default function App() {
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => { api.get('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
 
-  // Keyboard shortcuts: Ctrl/Cmd+K opens the palette, N adds a topic.
+  // Keyboard shortcut: N adds a topic (when you are not typing).
   useEffect(() => {
     if (!user) return;
     const onKey = e => {
       const typing = ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName) || document.querySelector('dialog[open]');
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); setPalette(p => !p); }
-      else if (!typing && e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setEditing({}); }
+      if (!typing && e.key === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); setEditing({}); }
     };
     addEventListener('keydown', onKey);
     return () => removeEventListener('keydown', onKey);
@@ -112,42 +109,37 @@ export default function App() {
     toast(`Deleted "${t.title}"`, { label: 'Undo', run: () => { clearTimeout(timerId); setHidden(h => h.filter(x => x !== t._id)); } }, 6000);
   };
 
-  const status = timer.t.status;
-  const commands = [
-    ...Object.keys(TITLES).map(k => ({ label: `Go to ${TITLES[k]}`, hint: 'Navigate', run: () => go(k) })),
-    { label: 'Add topic', hint: 'N', run: () => setEditing({}) },
-    { label: status === 'running' ? 'Pause focus timer' : status === 'paused' ? 'Resume focus timer' : 'Start focus timer', hint: 'Focus', run: status === 'running' ? timer.pause : status === 'paused' ? timer.resume : timer.start },
-    { label: dark ? 'Switch to light mode' : 'Switch to dark mode', hint: 'Theme', run: () => setDark(!dark) },
-    { label: 'Download backup', hint: 'Data', run: backup },
-    { label: 'Sign out', hint: 'Account', run: logout }
-  ];
-
   const shared = { tick, onChange: refresh, onEdit: setEditing, onDelete: deleteTopic, hidden };
   const dateText = new Date().toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long' });
 
   return (
     <div className="app">
-      <aside className="side">
-        <div className="brand"><span className="logo">R</span>Revise</div>
-        <nav>
-          {Object.keys(TITLES).map(k => (
-            <button key={k} className={k === tab && !reviewing ? 'on' : ''} onClick={() => go(k)}>
-              <Icon d={ICONS[k]} /><span>{TITLES[k]}</span>
-            </button>
-          ))}
-        </nav>
-        <MiniClock timer={timer} onOpen={() => go('focus')} />
-        <button className="menu-btn" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Menu</button>
-        <div className={`side-actions ${menu ? 'open' : ''}`} onClick={() => setMenu(false)}>
-          <button className="b" onClick={() => setEditing({})}>+ Add topic</button>
-          <button className="side-link" onClick={() => setPalette(true)}>Command palette <small>Ctrl+K</small></button>
-          <button className="side-link" onClick={backup}>Backup</button>
-          <label className="side-link">Restore<input type="file" accept=".json" hidden onChange={restore} /></label>
-          <button className="side-link" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button>
-          <button className="side-link" onClick={logout}>Sign out</button>
-          <small className="side-user">{user.email}</small>
+      <header className="hdr">
+        <div className="hdr-in">
+          <div className="brand"><span className="logo">R</span><span>Revise</span></div>
+          <nav className="pills" aria-label="Main">
+            {Object.keys(TITLES).map(k => (
+              <button key={k} className={k === tab && !reviewing ? 'on' : ''} onClick={() => go(k)}>
+                <Icon d={ICONS[k]} /><span>{TITLES[k]}</span>
+              </button>
+            ))}
+          </nav>
+          <div className="hdr-right">
+            <MiniClock timer={timer} onOpen={() => go('focus')} />
+            <button className="b add" onClick={() => setEditing({})}>+ Add topic</button>
+            <div className="menu-wrap">
+              <button className="b g" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Menu</button>
+              <div className={`menu ${menu ? 'open' : ''}`} onClick={() => setMenu(false)}>
+                <button className="menu-item" onClick={backup}>Backup</button>
+                <label className="menu-item">Restore<input type="file" accept=".json" hidden onChange={restore} /></label>
+                <button className="menu-item" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button>
+                <button className="menu-item" onClick={logout}>Sign out</button>
+                <small className="menu-user">{user.email}</small>
+              </div>
+            </div>
+          </div>
         </div>
-      </aside>
+      </header>
 
       <main className="main">
         <div className="pagehead">
@@ -171,7 +163,6 @@ export default function App() {
 
       {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); toast('Topic saved'); }} />}
       {openTopic && <TopicView t={openTopic} onClose={() => setOpenTopic(null)} onChange={refresh} onEdit={t => { setOpenTopic(null); setEditing(t); }} onDelete={deleteTopic} />}
-      {palette && <Palette commands={commands} onOpenTopic={setOpenTopic} onClose={() => setPalette(false)} />}
 
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map(t => (

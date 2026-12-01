@@ -52,18 +52,20 @@ r.get('/stats', asyncHandler(async (req, res) => {
   const ts = await Topic.find({ user: req.userId }).select('subject interval nextReview history').lean();
   const activity = {}, bySubject = {};
   let weak = 0, dueNow = 0;
+  const levels = { weak: 0, medium: 0, strong: 0 };
   for (const t of ts) {
     for (const h of t.history) activity[h.date] = (activity[h.date] || 0) + 1;
-    const s = (bySubject[t.subject] ??= { total: 0, weak: 0 });
-    s.total++;
-    if (t.interval < 3) { weak++; s.weak++; }
+    const s = (bySubject[t.subject] ??= { total: 0, weak: 0, medium: 0, strong: 0 });
+    const lvl = t.interval < 3 ? 'weak' : t.interval < 21 ? 'medium' : 'strong';
+    s.total++; s[lvl]++; levels[lvl]++;
+    if (lvl === 'weak') weak++;
     if (t.nextReview <= today) dueNow++;
   }
   let streak = 0, d = activity[today] ? today : addDays(today, -1);
   while (activity[d]) { streak++; d = addDays(d, -1); }
   const heat = Array.from({ length: 84 }, (_, i) => { const x = addDays(today, i - 83); return { date: x, count: activity[x] || 0 }; });
   const upcoming = Array.from({ length: 7 }, (_, i) => { const x = addDays(today, i + 1); return { date: x, count: ts.filter(t => t.nextReview === x).length }; });
-  res.json({ total: ts.length, weak, dueNow, streak, doneToday: activity[today] || 0, week: heat.slice(-7).reduce((n, h) => n + h.count, 0), heat, upcoming, bySubject });
+  res.json({ total: ts.length, levels, weak, dueNow, streak, doneToday: activity[today] || 0, week: heat.slice(-7).reduce((n, h) => n + h.count, 0), heat, upcoming, bySubject });
 }));
 
 r.get('/export', asyncHandler(async (req, res) => res.json(await Topic.find({ user: req.userId }).select('-user -__v -createdAt -updatedAt').lean())));

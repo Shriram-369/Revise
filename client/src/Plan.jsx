@@ -116,29 +116,56 @@ function GoalList({ level, period, label, hint }) {
 function Target({ user, setUser }) {
   const [title, setTitle] = useState(user.targetTitle || '');
   const [dt, setDt] = useState(user.targetDate || '');
+  const [msg, setMsg] = useState('');
+  const [busy, setBusy] = useState(false);
   const [s] = useGet(`/topics/stats?today=${today()}`, 0);
-  const save = async () => setUser(await api.patch('/auth/me', {
-    targetTitle: title.trim(), targetDate: dt,
-    targetSet: dt ? (dt === user.targetDate && user.targetSet ? user.targetSet : today()) : ''
-  }));
-  const clear = async () => { setTitle(''); setDt(''); setUser(await api.patch('/auth/me', { targetTitle: '', targetDate: '', targetSet: '' })); };
   const has = Boolean(user.targetDate);
   const left = has ? daysBetween(today(), user.targetDate) : 0;
   const set = user.targetSet || today();
-  const total = has ? Math.max(1, Math.ceil(daysBetween(set, user.targetDate) / 7)) : 0;
-  const gone = Math.min(total, Math.max(0, Math.floor(daysBetween(set, today()) / 7)));
+  const span = has ? Math.max(1, daysBetween(set, user.targetDate)) : 1;
+  const elapsed = Math.max(0, Math.min(span, daysBetween(set, today())));
+  const total = Math.max(1, Math.ceil(span / 7));
+  const gone = Math.min(total, Math.floor(elapsed / 7));
+
+  const save = async e => {
+    e.preventDefault(); setMsg('');
+    if (!dt) { setMsg('Pick a date for your deadline.'); return; }
+    if (dt < today()) { setMsg('That date has already passed. Pick today or a later date.'); return; }
+    const name = title.trim() || 'My deadline';
+    setBusy(true);
+    try {
+      const start = dt === user.targetDate && user.targetSet ? user.targetSet : today();
+      setUser(await api.patch('/auth/me', { targetTitle: name, targetDate: dt, targetSet: start }));
+      setTitle(name);
+      setMsg('Saved.');
+    } catch (x) { setMsg(x.message); } finally { setBusy(false); }
+  };
+  const clear = async () => {
+    setBusy(true); setMsg('');
+    try { setUser(await api.patch('/auth/me', { targetTitle: '', targetDate: '', targetSet: '' })); setTitle(''); setDt(''); }
+    catch (x) { setMsg(x.message); } finally { setBusy(false); }
+  };
+
   return (
-    <div className="blk">
-      <div className="two">
-        <label>Decision or deadline<input maxLength={100} placeholder="Placement drive, interview, exam" value={title} onChange={e => setTitle(e.target.value)} /></label>
-        <label>Date<input type="date" value={dt} onChange={e => setDt(e.target.value)} /></label>
-      </div>
-      <div className="acts"><button className="b" onClick={save}>Save deadline</button>{has && <button className="b g" onClick={clear}>Clear</button>}</div>
+    <div>
+      <form className="blk" onSubmit={save}>
+        <div className="two">
+          <label>What is the deadline?<input maxLength={100} placeholder="Placement drive, interview, exam" value={title} onChange={e => setTitle(e.target.value)} /></label>
+          <label>Date<input type="date" min={today()} value={dt} onChange={e => setDt(e.target.value)} /></label>
+        </div>
+        <div className="acts">
+          <button className="b" disabled={busy}>{has ? 'Update deadline' : 'Save deadline'}</button>
+          {has && <button type="button" className="b g" disabled={busy} onClick={clear}>Clear</button>}
+          {msg && <small className={msg === 'Saved.' ? 'mute' : 'over'} role="status">{msg}</small>}
+        </div>
+      </form>
       {has && (
-        <>
-          <p className="count">{left >= 0 ? `${left} day${left === 1 ? '' : 's'} left` : 'Deadline passed'}</p>
-          <p className="mute">{user.targetTitle || 'Your deadline'}, on {user.targetDate}.{s && ` You have ${s.weak} weak topic${s.weak === 1 ? '' : 's'} and ${s.dueNow} due for revision now.`}</p>
-          {total <= 156 && (
+        <div className="blk">
+          <p className="count">{left > 0 ? `${left} day${left === 1 ? '' : 's'} left` : left === 0 ? 'It is today!' : `Passed ${-left} day${left === -1 ? '' : 's'} ago`}</p>
+          <p className="mute">{user.targetTitle || 'Your deadline'}, on {new Date(user.targetDate + 'T00:00').toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.</p>
+          <div className="bar" role="progressbar" aria-valuenow={Math.round((elapsed / span) * 100)} aria-valuemin="0" aria-valuemax="100"><i style={{ width: (elapsed / span) * 100 + '%' }} /></div>
+          {s && <p>You have <b>{s.weak}</b> weak topic{s.weak === 1 ? '' : 's'} and <b>{s.dueNow}</b> due for revision now.</p>}
+          {total <= 156 && left >= 0 && (
             <>
               <div className="weeks" role="img" aria-label={`${gone} of ${total} weeks passed`}>
                 {Array.from({ length: total }, (_, i) => <i key={i} className={i < gone ? 'gone' : i === gone ? 'now' : ''} />)}
@@ -146,7 +173,8 @@ function Target({ user, setUser }) {
               <small className="mute">Each square is one week. Filled squares are behind you.</small>
             </>
           )}
-        </>
+          {left < 0 && <p className="mute">This deadline has passed. Set a new one above.</p>}
+        </div>
       )}
     </div>
   );
@@ -210,7 +238,7 @@ export default function Plan({ user, setUser }) {
       <GoalList level="month" period={today().slice(0, 7)} label={`This month, ${monthName}`} hint="e.g. Finish trees and graphs" />
       <GoalList level="week" period={mondayOf(today())} label="This week" hint="e.g. Solve 15 medium problems" />
       <div className="blk"><Progress label="Today's tasks" done={(a || []).filter(t => t.done).length} total={(a || []).length} /></div>
-      <details className="fold"><summary>Decision deadline</summary><Target user={user} setUser={setUser} /></details>
+      <details className="fold" open={Boolean(user.targetDate) || undefined}><summary>Decision deadline</summary><Target user={user} setUser={setUser} /></details>
       <details className="fold"><summary>Weekly review</summary><WeeklyReview /></details>
     </>
   );
@@ -224,11 +252,18 @@ export function PlanStrip({ user, tick, onPlan, onChange }) {
   const [b] = useGet(`/plan/tasks?date=${addDays(today(), 1)}`, dep);
   const toggle = async t => { try { await api.put(`/plan/tasks/${t._id}`, { done: !t.done }); setN(x => x + 1); onChange?.(); } catch { /* ignore */ } };
   const evening = new Date().getHours() >= 20;
+  const left = user.targetDate ? daysBetween(today(), user.targetDate) : null;
+  const countdown = left === null ? '' : left > 0 ? `${left} day${left === 1 ? '' : 's'} left` : left === 0 ? 'today!' : 'passed'; 
   return (
     <>
       <div className="blk">
         <div className="top"><b>Today's top tasks</b><button className="b g" onClick={onPlan}>Open plan</button></div>
-        {user.why && <small className="mute">{user.why}</small>}
+        {(user.why || left !== null) && (
+          <div>
+            {user.why && <small className="mute">{user.why}</small>}
+            {left !== null && <div><small className="mute">{user.targetTitle || 'Deadline'}: {countdown}</small></div>}
+          </div>
+        )}
         {a?.map(t => (
           <div className={`task ${t.done ? 'done' : ''}`} key={t._id}>
             <input type="checkbox" checked={t.done} aria-label="Done" onChange={() => toggle(t)} />

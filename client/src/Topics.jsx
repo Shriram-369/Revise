@@ -46,6 +46,8 @@ export function Today({ user, setUser, tick, onChange, onEdit, onReview, onPlan,
   );
 }
 
+const LEVELS = [['', 'All'], ['weak', 'Weak'], ['medium', 'Medium'], ['strong', 'Strong']];
+
 export default function Topics({ tick, onChange, onEdit, onDelete, hidden = [] }) {
   const [text, setText] = useState('');
   const [q, setQ] = useState('');
@@ -59,20 +61,40 @@ export default function Topics({ tick, onChange, onEdit, onDelete, hidden = [] }
   const qs = new URLSearchParams({ page, ...(q && { q }), ...(subject && { subject }), ...(level && { conf: level }) });
   const [data, err] = useGet('/topics?' + qs, tick);
   const [s] = useGet(`/topics/stats?today=${today()}`, tick);
+  const subjects = Object.keys(s?.bySubject || {});
+  const filtered = Boolean(q || subject || level);
+  const clearAll = () => { setText(''); setQ(''); setSubject(''); setLevel(''); setPage(1); };
 
   return (
     <>
-      <div className="filters">
-        <input placeholder="Search titles, notes, tags, code" value={text} onChange={e => setText(e.target.value)} aria-label="Search" />
-        <select value={subject} onChange={e => { setSubject(e.target.value); setPage(1); }} aria-label="Subject">
-          <option value="">All subjects</option>
-          {Object.keys(s?.bySubject || {}).map(x => <option key={x}>{x}</option>)}
-        </select>
-        <select value={level} onChange={e => { setLevel(e.target.value); setPage(1); }} aria-label="Confidence">
-          <option value="">Any confidence</option>
-          {['weak', 'medium', 'strong'].map(x => <option key={x}>{x}</option>)}
-        </select>
+      <div className="fbar">
+        <div className="search">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" /></svg>
+          <input placeholder="Search titles, notes, tags, code" value={text} onChange={e => setText(e.target.value)} aria-label="Search" />
+          {text && <button type="button" className="clear" aria-label="Clear search" onClick={() => setText('')}>&times;</button>}
+        </div>
+        <div className="seg" role="group" aria-label="Confidence">
+          {LEVELS.map(([k, l]) => (
+            <button key={k || 'all'} type="button" className={level === k ? 'on' : ''} aria-pressed={level === k} onClick={() => { setLevel(k); setPage(1); }}>
+              {k && <i className={`dotc ${k}`} />}{l}
+            </button>
+          ))}
+        </div>
       </div>
+      {subjects.length > 0 && (
+        <div className="chiprow" role="group" aria-label="Subject">
+          {['', ...subjects].map(sj => (
+            <button key={sj || 'all'} type="button" className={`chipb ${subject === sj ? 'on' : ''}`} aria-pressed={subject === sj} onClick={() => { setSubject(sj); setPage(1); }}>
+              {sj || 'All subjects'}
+            </button>
+          ))}
+        </div>
+      )}
+      <div className="fcount">
+        <span className="mute">{data ? `${data.total} topic${data.total === 1 ? '' : 's'}` : ''}</span>
+        {filtered && <button type="button" className="linkbtn" onClick={clearAll}>Clear filters</button>}
+      </div>
+
       {err && <p className="over" role="alert">{err}</p>}
       <div className="grid">{data?.items.filter(t => !hidden.includes(t._id)).map(t => <Card key={t._id} t={t} onOpen={setOpen} />)}</div>
       {data && !data.items.length && <p className="mute">No topics match. Try a different search, or add your first topic.</p>}

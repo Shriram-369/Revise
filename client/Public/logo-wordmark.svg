@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 64">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f97316"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <path d="M32 16.5A15.5 15.5 0 1 1 18.58 24.25" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M22.6 17.3L24.2 27.5L13 21Z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M25.5 32.5L30.5 37.5L39 27" fill="none" stroke="#fff" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="80" y="43" font-family="Segoe UI, system-ui, sans-serif" font-size="32" font-weight="800" letter-spacing="-1" fill="#2b1a10">Revise</text>
+</svg>

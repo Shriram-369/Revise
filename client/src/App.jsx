@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api, today } from './api.js';
 import Topics, { Today } from './Topics.jsx';
 import Insights from './Insights.jsx';
@@ -7,29 +7,72 @@ import TopicForm from './TopicForm.jsx';
 import TopicView from './TopicView.jsx';
 import Focus, { useTimer, MiniClock } from './Focus.jsx';
 import Plan from './Plan.jsx';
+import Account from './Account.jsx';
+import Logo from './Logo.jsx';
 
-function Auth({ onAuth }) {
+function Auth({ onAuth, notice }) {
   const [mode, setMode] = useState('login');
   const [err, setErr] = useState('');
+  const [info, setInfo] = useState('');
+  const [busy, setBusy] = useState(false);
   const submit = async e => {
-    e.preventDefault();
+    e.preventDefault(); setErr(''); setInfo(''); setBusy(true);
     const f = new FormData(e.target);
-    try { onAuth(await api.post('/auth/' + mode, { email: f.get('email'), password: f.get('password') })); }
-    catch (x) { setErr(x.message); }
+    try {
+      if (mode === 'forgot') {
+        const r = await api.post('/auth/forgot', { email: f.get('email') });
+        setInfo(r.emailConfigured ? 'If that email has an account, a reset link is on its way. Check your inbox and spam folder.' : 'Email sending is not set up on this server yet. In local development the reset link is printed in the server terminal.');
+      } else onAuth(await api.post('/auth/' + mode, { email: f.get('email'), password: f.get('password') }));
+    } catch (x) { setErr(x.message); } finally { setBusy(false); }
+  };
+  const switchMode = () => { setErr(''); setInfo(''); setMode(mode === 'login' ? 'register' : 'login'); };
+  return (
+    <form className="blk auth" onSubmit={submit}>
+      <div className="auth-logo"><Logo size={46} /><h1>Revise</h1></div>
+      <p className="mute">Revise what you have studied, right when you are about to forget it.</p>
+      {notice && <p className="notice" role="status">{notice}</p>}
+      <label>Email<input name="email" type="email" required autoComplete="email" /></label>
+      {mode !== 'forgot' && <label>Password (8+ characters)<input name="password" type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}
+      {mode === 'login' && <button type="button" className="linkbtn" onClick={() => { setErr(''); setMode('forgot'); }}>Forgot password?</button>}
+      {mode === 'forgot' && <p className="mute">Enter your email and we will send you a link to choose a new password.</p>}
+      {err && <p className="over" role="alert">{err}</p>}
+      {info && <p className="mute" role="status">{info}</p>}
+      <div className="acts" style={{ marginTop: 10 }}>
+        <button className="b" disabled={busy}>{mode === 'login' ? 'Sign in' : mode === 'register' ? 'Create account' : 'Send reset link'}</button>
+        <button type="button" className="b g" onClick={mode === 'forgot' ? () => { setErr(''); setInfo(''); setMode('login'); } : switchMode}>
+          {mode === 'login' ? 'Create an account' : mode === 'register' ? 'I have an account' : 'Back to sign in'}
+        </button>
+      </div>
+    </form>
+  );
+}
+
+function ResetPassword({ token, onDone }) {
+  const [err, setErr] = useState('');
+  const [ok, setOk] = useState(false);
+  const submit = async e => {
+    e.preventDefault(); setErr('');
+    const f = new FormData(e.target);
+    if (f.get('password') !== f.get('again')) { setErr('The two passwords do not match'); return; }
+    try { await api.post('/auth/reset', { token, password: f.get('password') }); setOk(true); } catch (x) { setErr(x.message); }
   };
   return (
     <form className="blk auth" onSubmit={submit}>
-      <h1>Revise</h1>
-      <p className="mute">Revise what you have studied, right when you are about to forget it.</p>
-      <label>Email<input name="email" type="email" required autoComplete="email" /></label>
-      <label>Password (8+ characters)<input name="password" type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>
-      {err && <p className="over" role="alert">{err}</p>}
-      <div className="acts">
-        <button className="b">{mode === 'login' ? 'Sign in' : 'Create account'}</button>
-        <button type="button" className="b g" onClick={() => { setErr(''); setMode(mode === 'login' ? 'register' : 'login'); }}>
-          {mode === 'login' ? 'Create an account' : 'I have an account'}
-        </button>
-      </div>
+      <div className="auth-logo"><Logo size={46} /><h1>Revise</h1></div>
+      {ok ? (
+        <>
+          <p>Your password has been changed. You can sign in with it now.</p>
+          <button type="button" className="b" onClick={onDone}>Go to sign in</button>
+        </>
+      ) : (
+        <>
+          <h2>Choose a new password</h2>
+          <label>New password (8+ characters)<input name="password" type="password" required minLength={8} autoComplete="new-password" /></label>
+          <label>Repeat new password<input name="again" type="password" required minLength={8} autoComplete="new-password" /></label>
+          {err && <p className="over" role="alert">{err}</p>}
+          <div className="acts"><button className="b">Change password</button><button type="button" className="b g" onClick={onDone}>Cancel</button></div>
+        </>
+      )}
     </form>
   );
 }
@@ -51,18 +94,30 @@ export default function App() {
   const [tab, setTab] = useState('today');
   const [editing, setEditing] = useState(null);
   const [reviewing, setReviewing] = useState(null);
-  const [openTopic, setOpenTopic] = useState(null);
   const [menu, setMenu] = useState(false);
   const [toasts, setToasts] = useState([]);
   const [hidden, setHidden] = useState([]);
+  const [notice, setNotice] = useState('');
+  const [resetToken, setResetToken] = useState(() => new URLSearchParams(location.search).get('reset'));
   const [tick, setTick] = useState(0);
   const refresh = () => setTick(t => t + 1);
   const [sessTick, setSessTick] = useState(0);
   const timer = useTimer(() => setSessTick(n => n + 1));
+  const menuRef = useRef(null);
   const [dark, setDark] = useState(() => localStorage.theme ? localStorage.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches);
 
   useEffect(() => { document.documentElement.dataset.theme = dark ? 'dark' : 'light'; localStorage.theme = dark ? 'dark' : 'light'; }, [dark]);
   useEffect(() => { api.get('/auth/me').then(setUser).catch(() => setUser(null)); }, []);
+
+  // Email verification link: /?verify=TOKEN
+  useEffect(() => {
+    const token = new URLSearchParams(location.search).get('verify');
+    if (!token) return;
+    history.replaceState(null, '', location.pathname);
+    api.post('/auth/verify', { token })
+      .then(() => { setNotice('Your email is verified. Thank you!'); api.get('/auth/me').then(setUser).catch(() => {}); })
+      .catch(x => setNotice(x.message));
+  }, []);
 
   // Keyboard shortcut: N adds a topic (when you are not typing).
   useEffect(() => {
@@ -75,16 +130,33 @@ export default function App() {
     return () => removeEventListener('keydown', onKey);
   }, [user]);
 
+  // The menu closes when you click or tap outside it, or press Escape.
+  useEffect(() => {
+    if (!menu) return;
+    const onDown = e => { if (!menuRef.current?.contains(e.target)) setMenu(false); };
+    const onKey = e => { if (e.key === 'Escape') setMenu(false); };
+    document.addEventListener('pointerdown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => { document.removeEventListener('pointerdown', onDown); document.removeEventListener('keydown', onKey); };
+  }, [menu]);
+
+  if (resetToken) return <ResetPassword token={resetToken} onDone={() => { history.replaceState(null, '', location.pathname); setResetToken(null); }} />;
   if (user === undefined) return null;
-  if (!user) return <Auth onAuth={setUser} />;
+  if (!user) return <Auth onAuth={setUser} notice={notice} />;
 
   const toast = (msg, action, ms = 4000) => {
     const id = Math.random().toString(36).slice(2);
     setToasts(t => [...t, { id, msg, action }]);
     setTimeout(() => setToasts(t => t.filter(x => x.id !== id)), ms);
   };
-  const go = k => { setReviewing(null); setTab(k); refresh(); };
-  const logout = async () => { await api.post('/auth/logout'); setUser(null); };
+  const go = k => { setReviewing(null); setTab(k); setMenu(false); refresh(); };
+  const logout = async () => { try { await api.post('/auth/logout'); } catch { /* already signed out */ } setUser(null); setTab('today'); };
+  const resend = async () => {
+    try {
+      const r = await api.post('/auth/resend-verification');
+      toast(r.emailConfigured ? 'Verification email sent' : 'Email is not set up on this server yet');
+    } catch (x) { toast(x.message); }
+  };
   const backup = async () => {
     const data = await api.get('/topics/export');
     const a = document.createElement('a');
@@ -116,7 +188,7 @@ export default function App() {
     <div className="app">
       <header className="hdr">
         <div className="hdr-in">
-          <div className="brand"><span className="logo">R</span><span>Revise</span></div>
+          <div className="brand"><Logo size={32} /><span>Revise</span></div>
           <nav className="pills" aria-label="Main">
             {Object.keys(TITLES).map(k => (
               <button key={k} className={k === tab && !reviewing ? 'on' : ''} onClick={() => go(k)}>
@@ -127,14 +199,15 @@ export default function App() {
           <div className="hdr-right">
             <MiniClock timer={timer} onOpen={() => go('focus')} />
             <button className="b add" onClick={() => setEditing({})}>+ Add topic</button>
-            <div className="menu-wrap">
+            <div className="menu-wrap" ref={menuRef}>
               <button className="b g" aria-haspopup="true" aria-expanded={menu} onClick={() => setMenu(m => !m)}>Menu</button>
-              <div className={`menu ${menu ? 'open' : ''}`} onClick={() => setMenu(false)}>
-                <button className="menu-item" onClick={backup}>Backup</button>
-                <label className="menu-item">Restore<input type="file" accept=".json" hidden onChange={restore} /></label>
-                <button className="menu-item" onClick={() => setDark(!dark)}>{dark ? 'Light mode' : 'Dark mode'}</button>
-                <button className="menu-item" onClick={logout}>Sign out</button>
-                <small className="menu-user">{user.email}</small>
+              <div className={`menu ${menu ? 'open' : ''}`}>
+                <div className="menu-head"><b>{user.name || 'Your account'}</b><small>{user.email}</small></div>
+                <button className="menu-item" onClick={() => go('account')}>Account</button>
+                <button className="menu-item" onClick={() => { setMenu(false); backup(); }}>Backup</button>
+                <label className="menu-item" onClick={() => setMenu(false)}>Restore<input type="file" accept=".json" hidden onChange={restore} /></label>
+                <button className="menu-item" onClick={() => { setDark(!dark); setMenu(false); }}>{dark ? 'Light mode' : 'Dark mode'}</button>
+                <button className="menu-item" onClick={() => { setMenu(false); logout(); }}>Sign out</button>
               </div>
             </div>
           </div>
@@ -142,8 +215,12 @@ export default function App() {
       </header>
 
       <main className="main">
+        {notice && <p className="notice" role="status">{notice} <button className="linkbtn" onClick={() => setNotice('')}>Dismiss</button></p>}
+        {!user.emailVerified && !reviewing && (
+          <div className="banner">Please verify your email address. <button className="linkbtn" onClick={resend}>Resend the link</button></div>
+        )}
         <div className="pagehead">
-          <h1>{reviewing ? 'Review session' : TITLES[tab]}</h1>
+          <h1>{reviewing ? 'Review session' : TITLES[tab] || 'Account'}</h1>
           <span className="mute">{dateText}</span>
         </div>
         {reviewing ? (
@@ -155,6 +232,7 @@ export default function App() {
             {tab === 'topics' && <Topics {...shared} />}
             {tab === 'focus' && <Focus timer={timer} tick={sessTick} />}
             {tab === 'insights' && <Insights tick={tick} setUser={setUser} />}
+            {tab === 'account' && <Account user={user} setUser={setUser} onLogout={logout} />}
           </>
         )}
       </main>
@@ -162,7 +240,6 @@ export default function App() {
       <button className="fab" aria-label="Add topic" onClick={() => setEditing({})}>+</button>
 
       {editing && <TopicForm topic={editing} onClose={() => setEditing(null)} onSaved={() => { setEditing(null); refresh(); toast('Topic saved'); }} />}
-      {openTopic && <TopicView t={openTopic} onClose={() => setOpenTopic(null)} onChange={refresh} onEdit={t => { setOpenTopic(null); setEditing(t); }} onDelete={deleteTopic} />}
 
       <div className="toasts" role="status" aria-live="polite">
         {toasts.map(t => (

@@ -16,7 +16,7 @@ export const api = {
   post: (p, b) => request(p, 'POST', b),
   put: (p, b) => request(p, 'PUT', b),
   patch: (p, b) => request(p, 'PATCH', b),
-  del: p => request(p, 'DELETE')
+  del: (p, b) => request(p, 'DELETE', b)
 };
 
 export const today = () => new Date().toLocaleDateString('en-CA');

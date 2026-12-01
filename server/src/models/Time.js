@@ -13,7 +13,8 @@ category.index({ user: 1, order: 1 });
 const entry = new Schema({
   user, category: { type: Schema.Types.ObjectId, ref: 'TimeCategory', required: true },
   date: { type: String, required: true }, // YYYY-MM-DD
-  minutes: { type: Number, required: true, min: 1, max: 1440 }
+  minutes: { type: Number, required: true, min: 1, max: 1440 }, // always the total for the day
+  ranges: [{ start: String, end: String, minutes: Number }] // optional start/end times, e.g. 21:00 to 05:30
 });
 entry.index({ user: 1, category: 1, date: 1 }, { unique: true });
 entry.index({ user: 1, date: 1 });

@@ -202,3 +202,11 @@ details.fold .blk{box-shadow:none}
 .hm{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .hm input{width:62px;padding:4px 8px}
 .q{padding:2px 9px;font-size:12px}
+
+/* start/end time ranges */
+.chips{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:2px 4px 2px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);font-size:13px}
+.chip button{border:0;background:none;color:var(--mute);font-size:16px;line-height:1;cursor:pointer}
+.rangeform{flex-basis:100%;display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;padding:10px;border-radius:12px;background:var(--bg)}
+.rangeform label{margin:0}
+.rangeform input{width:auto}

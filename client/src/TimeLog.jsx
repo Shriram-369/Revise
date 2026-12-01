@@ -4,6 +4,8 @@ import { addDays } from './Plan.jsx';
 import { KINDS } from './Focus.jsx';
 
 const COLORS = ['var(--ac)', 'var(--pop)', 'var(--sun)', 'var(--ac2)', '#6366f1', '#14b8a6', '#a855f7', '#64748b', '#84cc16', '#f43f5e', '#0ea5e9', '#f97316', '#10b981', '#ec4899', '#eab308'];
+const toM = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+const clock = t => new Date(`1970-01-01T${t}:00`).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 const fmtMin = m => { const h = Math.floor(m / 60), r = m % 60; return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${r}m`; };
 
 export default function TimeLog({ tick }) {
@@ -14,6 +16,9 @@ export default function TimeLog({ tick }) {
   const [anote, setAnote] = useState('');
   const [add, setAdd] = useState('');
   const [newName, setNewName] = useState('');
+  const [rangeFor, setRangeFor] = useState(null);
+  const [rFrom, setRFrom] = useState('');
+  const [rTo, setRTo] = useState('');
   const dep = `${tick}-${n}-${day}`;
   const [d, err] = useGet(`/time/day?date=${day}`, dep);
   const [list] = useGet(`/sessions?date=${day}`, dep);
@@ -28,6 +33,11 @@ export default function TimeLog({ tick }) {
     const [h, m] = [...el.querySelectorAll('input')].map(i => Math.max(0, Math.round(+i.value) || 0));
     const value = Math.min(1440, h * 60 + m);
     if (value !== mins(c)) save(c, value);
+  };
+  const addRange = c => {
+    const typed = !d.ranges?.[c._id]?.length && (d.entries[c._id] || 0) > 0;
+    if (typed && !confirm('Switch to start and end times? The total you typed will be replaced.')) return;
+    act(async () => { await api.post('/time/range', { date: day, category: c._id, start: rFrom, end: rTo }); setRFrom(''); setRTo(''); });
   };
   const copy = () => {
     const has = d.categories.some(c => !c.isStudy && d.entries[c._id]);
@@ -50,20 +60,45 @@ export default function TimeLog({ tick }) {
         <p style={{ margin: '8px 0 0' }}>
           <b>Tracked {fmtMin(total)}</b> <span className={total > 1440 ? 'over' : 'mute'}>{total > 1440 ? `That is ${fmtMin(total - 1440)} over 24 hours. Check your numbers.` : `Unaccounted ${fmtMin(1440 - total)}`}</span>
         </p>
-        {d.categories.map((c, i) => (
-          <div className="trow" key={c._id}>
-            <span><i className="dot" style={{ background: COLORS[i % COLORS.length] }} /> {c.name}</span>
-            {c.isStudy ? (
-              <span><b>{fmtMin(mins(c))}</b> <small className="mute">from timer and study sessions</small></span>
-            ) : (
-              <span className="hm" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) commitRow(c, e.currentTarget); }}>
-                <input type="number" min="0" max="24" key={`h${mins(c)}`} defaultValue={Math.floor(mins(c) / 60)} aria-label={`${c.name} hours`} /> h
-                <input type="number" min="0" max="59" key={`m${mins(c)}`} defaultValue={mins(c) % 60} aria-label={`${c.name} minutes`} /> m
-                {[['+15m', 15], ['+30m', 30], ['+1h', 60]].map(([l, v]) => <button key={l} type="button" className="b g q" onClick={() => save(c, Math.min(1440, mins(c) + v))}>{l}</button>)}
-              </span>
-            )}
-          </div>
-        ))}
+        {d.categories.map((c, i) => {
+          const rr = d.ranges?.[c._id] || [];
+          const toggle = () => setRangeFor(rangeFor === c._id ? null : c._id);
+          const dur = rFrom && rTo && rFrom !== rTo ? (toM(rTo) > toM(rFrom) ? toM(rTo) - toM(rFrom) : toM(rTo) + 1440 - toM(rFrom)) : 0;
+          return (
+            <div className="trow" key={c._id}>
+              <span><i className="dot" style={{ background: COLORS[i % COLORS.length] }} /> {c.name}</span>
+              {c.isStudy ? (
+                <span><b>{fmtMin(mins(c))}</b> <small className="mute">from timer and study sessions</small></span>
+              ) : rr.length ? (
+                <span><b>{fmtMin(mins(c))}</b> <button type="button" className="b g q" onClick={toggle}>+ Start/end</button></span>
+              ) : (
+                <span className="hm" onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) commitRow(c, e.currentTarget); }}>
+                  <input type="number" min="0" max="24" key={`h${mins(c)}`} defaultValue={Math.floor(mins(c) / 60)} aria-label={`${c.name} hours`} /> h
+                  <input type="number" min="0" max="59" key={`m${mins(c)}`} defaultValue={mins(c) % 60} aria-label={`${c.name} minutes`} /> m
+                  {[['+15m', 15], ['+30m', 30], ['+1h', 60]].map(([l, v]) => <button key={l} type="button" className="b g q" onClick={() => save(c, Math.min(1440, mins(c) + v))}>{l}</button>)}
+                  <button type="button" className="b g q" onClick={toggle}>Start/end</button>
+                </span>
+              )}
+              {rr.length > 0 && (
+                <div className="chips">
+                  {[...rr].sort((a, b) => a.start.localeCompare(b.start)).map(r => (
+                    <span className="chip" key={r._id}>{clock(r.start)} to {clock(r.end)} ({fmtMin(r.minutes)})
+                      <button type="button" aria-label="Remove time range" onClick={() => act(() => api.del(`/time/range/${r._id}`))}>&times;</button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              {rangeFor === c._id && (
+                <form className="rangeform" onSubmit={e => { e.preventDefault(); addRange(c); }}>
+                  <label>From<input type="time" required value={rFrom} onChange={e => setRFrom(e.target.value)} /></label>
+                  <label>To<input type="time" required value={rTo} onChange={e => setRTo(e.target.value)} /></label>
+                  <button className="b">Add</button>
+                  <small className="mute">{dur ? `${fmtMin(dur)}${toM(rTo) <= toM(rFrom) ? ', ends the next day' : ''}` : 'If the end is earlier than the start, it ends the next day.'}</small>
+                </form>
+              )}
+            </div>
+          );
+        })}
       </div>
       {msg && <p className="over" role="alert">{msg}</p>}
 

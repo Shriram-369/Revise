@@ -10,6 +10,8 @@ import { addDays } from '../utils/scheduler.js';
 const r = Router();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 const id24 = z.string().regex(/^[a-f0-9]{24}$/);
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+const toMin = t => Number(t.slice(0, 2)) * 60 + Number(t.slice(3));
 const own = req => ({ _id: req.params.id, user: req.userId });
 const DEFAULTS = [['Sleep'], ['College'], ['Study', true], ['Travel'], ['Meals'], ['Workout'], ['Phone and social media'], ['Free time'], ['Other']];
 
@@ -28,7 +30,11 @@ r.get('/day', asyncHandler(async (req, res) => {
   const { date: d } = z.object({ date }).parse(req.query);
   const categories = await categoriesFor(req.userId);
   const [entries, study] = await Promise.all([TimeEntry.find({ user: req.userId, date: d }).lean(), studyMinutes(req.userId, { date: d })]);
-  res.json({ categories, entries: Object.fromEntries(entries.map(e => [String(e.category), e.minutes])), studyMinutes: study });
+  res.json({
+    categories, studyMinutes: study,
+    entries: Object.fromEntries(entries.map(e => [String(e.category), e.minutes])),
+    ranges: Object.fromEntries(entries.filter(e => e.ranges?.length).map(e => [String(e.category), e.ranges.map(({ _id, start, end, minutes }) => ({ _id, start, end, minutes }))]))
+  });
 }));
 
 r.get('/summary', asyncHandler(async (req, res) => {
@@ -49,7 +55,7 @@ r.put('/entry', asyncHandler(async (req, res) => {
   if (!cat) throw httpError(404, 'Category not found');
   if (cat.isStudy) throw httpError(400, 'Study time comes from the timer and study sessions');
   const key = { user: req.userId, category, date: d };
-  if (minutes === 0) await TimeEntry.deleteOne(key); else await TimeEntry.updateOne(key, { minutes }, { upsert: true });
+  if (minutes === 0) await TimeEntry.deleteOne(key); else await TimeEntry.updateOne(key, { minutes, ranges: [] }, { upsert: true }); // a typed total replaces any start/end times
   res.json({ ok: true });
 }));
 
@@ -57,8 +63,37 @@ r.post('/copy', asyncHandler(async (req, res) => {
   const { from, to } = z.object({ from: date, to: date }).parse(req.body);
   const src = await TimeEntry.find({ user: req.userId, date: from }).lean();
   await TimeEntry.deleteMany({ user: req.userId, date: to });
-  if (src.length) await TimeEntry.insertMany(src.map(e => ({ user: req.userId, category: e.category, date: to, minutes: e.minutes })));
+  if (src.length) await TimeEntry.insertMany(src.map(e => ({ user: req.userId, category: e.category, date: to, minutes: e.minutes, ranges: (e.ranges || []).map(({ start, end, minutes }) => ({ start, end, minutes })) })));
   res.json({ copied: src.length });
+}));
+
+// A range belongs to the day it starts. If the end is earlier than the start, it ends the next day (e.g. 21:00 to 05:30).
+r.post('/range', asyncHandler(async (req, res) => {
+  const { date: d, category, start, end } = z.object({ date, category: id24, start: hhmm, end: hhmm }).parse(req.body);
+  const cat = await TimeCategory.findOne({ _id: category, user: req.userId });
+  if (!cat) throw httpError(404, 'Category not found');
+  if (cat.isStudy) throw httpError(400, 'Study time comes from the timer and study sessions');
+  const s = toMin(start), e = toMin(end);
+  if (s === e) throw httpError(400, 'Start and end cannot be the same time');
+  const dur = e > s ? e - s : e + 1440 - s;
+  const entry = await TimeEntry.findOne({ user: req.userId, category, date: d });
+  const existing = entry?.ranges?.length ? entry.ranges.map(({ start: a, end: b, minutes }) => ({ start: a, end: b, minutes })) : [];
+  if (existing.some(x => { const xs = toMin(x.start); return s < xs + x.minutes && xs < s + dur; })) throw httpError(400, 'That overlaps another time range in this category');
+  const next = [...existing, { start, end, minutes: dur }];
+  const total = next.reduce((n, x) => n + x.minutes, 0);
+  if (total > 1440) throw httpError(400, 'A category cannot have more than 24 hours in one day');
+  await TimeEntry.updateOne({ user: req.userId, category, date: d }, { ranges: next, minutes: total }, { upsert: true });
+  res.status(201).json({ minutes: total });
+}));
+
+r.delete('/range/:rangeId', asyncHandler(async (req, res) => {
+  const entry = await TimeEntry.findOne({ user: req.userId, 'ranges._id': req.params.rangeId });
+  if (!entry) throw httpError(404, 'Time range not found');
+  entry.ranges.pull(req.params.rangeId);
+  const total = entry.ranges.reduce((n, x) => n + x.minutes, 0);
+  if (!total) await entry.deleteOne();
+  else { entry.minutes = total; await entry.save(); }
+  res.json({ ok: true });
 }));
 
 const catBody = z.object({ name: z.string().trim().min(1).max(30), countsAsStudy: z.boolean() });

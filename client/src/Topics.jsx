@@ -4,6 +4,7 @@ import TopicView from './TopicView.jsx';
 import { PlanStrip } from './Plan.jsx';
 import { Comeback } from './Activity.jsx';
 import Rings from './Rings.jsx';
+import Checklist from './Checklist.jsx';
 
 export const Card = ({ t, onOpen }) => {
   const late = t.nextReview < today();
@@ -32,6 +33,7 @@ export function Today({ user, setUser, tick, onChange, onEdit, onReview, onPlan,
   };
   return (
     <>
+      <Checklist user={user} tick={tick} onAdd={() => onEdit({})} onPlan={onPlan} />
       <Comeback tick={tick} items={items} onReview={onReview} onFocus={onFocus} />
       <PlanStrip user={user} tick={tick} onPlan={onPlan} onChange={onChange} />
       <Rings user={user} setUser={setUser} tick={tick} />

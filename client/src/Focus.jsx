@@ -150,6 +150,27 @@ export default function Focus({ timer, tick }) {
     reset();
   };
 
+  const settings = (
+    <>
+      <h4>Timer settings</h4>
+      <div className="acts">
+        {PRESETS.map(([name, p]) => <button key={name} className="b g" disabled={!idle} onClick={() => setCfg({ ...cfg, ...p })}>{name}</button>)}
+      </div>
+      <div className="set">
+        {[['focus', 'Focus (min)', 1, 180], ['short', 'Short break (min)', 1, 60], ['long', 'Long break (min)', 1, 90], ['rounds', 'Rounds before long break', 1, 10]].map(([k, label, min, max]) => (
+          <label key={k}>{label}
+            <input type="number" min={min} max={max} key={cfg[k]} defaultValue={cfg[k]} disabled={!idle} onBlur={e => commit(k, e.target.value, min, max)} />
+          </label>
+        ))}
+      </div>
+      <label className="checkline">
+        <input type="checkbox" checked={cfg.auto} onChange={e => setCfg({ ...cfg, auto: e.target.checked })} />
+        Start the next phase automatically
+      </label>
+      {!idle && <small className="mute">Stop the timer to change the lengths.</small>}
+    </>
+  );
+
   return (
     <>
       <div className={`timer ${t.phase}`}>
@@ -165,37 +186,14 @@ export default function Focus({ timer, tick }) {
           {t.phase !== 'focus' && <button className="b g" onClick={skip}>Skip break</button>}
         </div>
       </div>
-      <div className="blk two">
-        <label>What are you studying?
-          <select value={what.kind} onChange={e => setWhat({ ...what, kind: e.target.value })}>{KINDS.map(k => <option key={k}>{k}</option>)}</select>
-        </label>
-        <label>Note (optional)
-          <input maxLength={200} placeholder="e.g. Trees, chapter 4" value={what.note} onChange={e => setWhat({ ...what, note: e.target.value })} />
-        </label>
+      <div className="whatrow">
+        <select value={what.kind} onChange={e => setWhat({ ...what, kind: e.target.value })} aria-label="What are you studying?">{KINDS.map(k => <option key={k}>{k}</option>)}</select>
+        <input maxLength={200} placeholder="Note (optional), e.g. Trees, chapter 4" value={what.note} onChange={e => setWhat({ ...what, note: e.target.value })} aria-label="Note" />
       </div>
       {err && <p className="over" role="alert">{err}</p>}
 
-      <details className="fold">
-        <summary>Timer settings</summary>
-        <div className="acts">
-          {PRESETS.map(([name, p]) => <button key={name} className="b g" disabled={!idle} onClick={() => setCfg({ ...cfg, ...p })}>{name}</button>)}
-        </div>
-        <div className="set">
-          {[['focus', 'Focus (min)', 1, 180], ['short', 'Short break (min)', 1, 60], ['long', 'Long break (min)', 1, 90], ['rounds', 'Rounds before long break', 1, 10]].map(([k, label, min, max]) => (
-            <label key={k}>{label}
-              <input type="number" min={min} max={max} key={cfg[k]} defaultValue={cfg[k]} disabled={!idle} onBlur={e => commit(k, e.target.value, min, max)} />
-            </label>
-          ))}
-        </div>
-        <label className="checkline">
-          <input type="checkbox" checked={cfg.auto} onChange={e => setCfg({ ...cfg, auto: e.target.checked })} />
-          Start the next phase automatically
-        </label>
-        {!idle && <small className="mute">Stop the timer to change the lengths.</small>}
-      </details>
-
-      <h3>Daily time log</h3>
-      <TimeLog tick={tick} />
+      <h3>Your day</h3>
+      <TimeLog tick={tick}>{settings}</TimeLog>
     </>
   );
 }

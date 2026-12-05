@@ -10,14 +10,21 @@ export function Modal({ onClose, children }) {
 }
 
 export function Code({ c }) {
+  const [show, setShow] = useState(!c.hidden);
   const html = useMemo(() => {
+    if (!show) return '';
     const lang = (c.lang || '').toLowerCase();
     return hljs.getLanguage(lang) ? hljs.highlight(c.body, { language: lang }).value : hljs.highlightAuto(c.body).value;
-  }, [c]);
+  }, [c, show]);
   return (
     <>
-      <h4>{c.title} <small className="mute">{c.lang}</small></h4>
-      <pre><code className="hljs" dangerouslySetInnerHTML={{ __html: html }} /></pre>
+      <div className="top">
+        <h4>{c.title} <small className="mute">{c.lang}</small></h4>
+        {c.hidden && show && <button type="button" className="b g q" onClick={() => setShow(false)}>Hide code</button>}
+      </div>
+      {show
+        ? <pre><code className="hljs" dangerouslySetInnerHTML={{ __html: html }} /></pre>
+        : <button type="button" className="codehide" onClick={() => setShow(true)}><span>Code is hidden. Try to recall it first.</span><b>Show code</b></button>}
     </>
   );
 }

@@ -9,7 +9,7 @@ const topic = new Schema({
   link: { type: String, default: '' },
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], default: 'medium' },
   firstStudied: String,
-  code: [{ title: String, lang: String, body: String }],
+  code: [{ title: String, lang: String, body: String, hidden: { type: Boolean, default: false } }],
   cards: [{ q: String, a: String }],
   images: [{ url: String, publicId: String, caption: String }],
   // SM-2 scheduling state

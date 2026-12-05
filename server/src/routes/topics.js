@@ -16,7 +16,7 @@ const body = z.object({
   link: z.string().max(500).refine(v => !v || /^https?:\/\//i.test(v), 'Link must start with http:// or https://').default(''),
   difficulty: z.enum(['easy', 'medium', 'hard']).default('medium'),
   firstStudied: date,
-  code: z.array(z.object({ title: z.string().max(120).default(''), lang: z.string().max(30).default('plaintext'), body: z.string().min(1).max(20000) })).max(20).default([]),
+  code: z.array(z.object({ title: z.string().max(120).default(''), lang: z.string().max(30).default('plaintext'), body: z.string().min(1).max(20000), hidden: z.boolean().default(false) })).max(20).default([]),
   cards: z.array(z.object({ q: z.string().min(1).max(1000), a: z.string().max(4000).default('') })).max(50).default([])
 });
 const upload = multer({

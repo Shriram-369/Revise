@@ -9,9 +9,10 @@ import Focus, { useTimer, MiniClock } from './Focus.jsx';
 import Plan from './Plan.jsx';
 import Account from './Account.jsx';
 import Logo from './Logo.jsx';
+import Landing from './Landing.jsx';
 
-function Auth({ onAuth, notice }) {
-  const [mode, setMode] = useState('login');
+function Auth({ onAuth, notice, initialMode = 'login', onBack }) {
+  const [mode, setMode] = useState(initialMode);
   const [err, setErr] = useState('');
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
@@ -31,6 +32,7 @@ function Auth({ onAuth, notice }) {
       <div className="auth-logo"><Logo size={46} /><h1>Revise</h1></div>
       <p className="mute">Revise what you have studied, right when you are about to forget it.</p>
       {notice && <p className="notice" role="status">{notice}</p>}
+      {onBack && <button type="button" className="linkbtn" onClick={onBack}>&larr; Back to welcome</button>}
       <label>Email<input name="email" type="email" required autoComplete="email" /></label>
       {mode !== 'forgot' && <label>Password (8+ characters)<input name="password" type="password" required minLength={8} autoComplete={mode === 'login' ? 'current-password' : 'new-password'} /></label>}
       {mode === 'login' && <button type="button" className="linkbtn" onClick={() => { setErr(''); setMode('forgot'); }}>Forgot password?</button>}
@@ -98,6 +100,8 @@ export default function App() {
   const [toasts, setToasts] = useState([]);
   const [hidden, setHidden] = useState([]);
   const [notice, setNotice] = useState('');
+  const [view, setView] = useState(() => localStorage.getItem('revise.seen') ? 'auth' : 'landing');
+  const [authMode, setAuthMode] = useState('login');
   const [resetToken, setResetToken] = useState(() => new URLSearchParams(location.search).get('reset'));
   const [tick, setTick] = useState(0);
   const refresh = () => setTick(t => t + 1);
@@ -115,7 +119,7 @@ export default function App() {
     if (!token) return;
     history.replaceState(null, '', location.pathname);
     api.post('/auth/verify', { token })
-      .then(() => { setNotice('Your email is verified. Thank you!'); api.get('/auth/me').then(setUser).catch(() => {}); })
+      .then(() => { setView('auth'); setNotice('Your email is verified. Thank you!'); api.get('/auth/me').then(setUser).catch(() => {}); })
       .catch(x => setNotice(x.message));
   }, []);
 
@@ -142,7 +146,10 @@ export default function App() {
 
   if (resetToken) return <ResetPassword token={resetToken} onDone={() => { history.replaceState(null, '', location.pathname); setResetToken(null); }} />;
   if (user === undefined) return null;
-  if (!user) return <Auth onAuth={setUser} notice={notice} />;
+  if (!user) {
+    if (view === 'landing') return <Landing notice={notice} onStart={m => { setAuthMode(m); setView('auth'); }} />;
+    return <Auth key={authMode} initialMode={authMode} notice={notice} onBack={() => setView('landing')} onAuth={u => { localStorage.setItem('revise.seen', '1'); setUser(u); }} />;
+  }
 
   const toast = (msg, action, ms = 4000) => {
     const id = Math.random().toString(36).slice(2);

@@ -55,7 +55,7 @@ export default function TopicForm({ topic, onClose, onSaved }) {
     const b = {
       title: d.title, subject: d.subject || 'General', difficulty: d.difficulty, firstStudied: d.firstStudied, link: d.link, notes: d.notes,
       tags: d.tags.split(',').map(s => s.trim()).filter(Boolean),
-      code: d.code.filter(c => c.body?.trim()).map(c => ({ title: c.title || '', lang: c.lang || 'plaintext', body: c.body })),
+      code: d.code.filter(c => c.body?.trim()).map(c => ({ title: c.title || '', lang: c.lang || 'plaintext', body: c.body, hidden: Boolean(c.hidden) })),
       cards: d.cards.filter(c => c.q?.trim()).map(c => ({ q: c.q, a: c.a || '' }))
     };
     try {
@@ -111,6 +111,7 @@ export default function TopicForm({ topic, onClose, onSaved }) {
               <input placeholder="Language: js, python, cpp, java" value={c.lang || ''} onChange={e => patch('code', i, { lang: e.target.value })} />
             </div>
             <textarea rows={8} spellCheck={false} placeholder="Paste code here" value={c.body || ''} onChange={e => patch('code', i, { body: e.target.value })} />
+            <label className="checkline" style={{ margin: '0 0 8px' }}><input type="checkbox" checked={Boolean(c.hidden)} onChange={e => patch('code', i, { hidden: e.target.checked })} />Hide until I click Show code</label>
             <button type="button" className="b g" onClick={() => drop('code', i)}>Remove</button>
           </div>
         ))}
